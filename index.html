@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>เมืองนักสำรวจนักวัดความยาว</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#dff3ff;--card:#fff;--ink:#17324d;--a:#ffb627;--b:#1b7fd1;--g:#1f9d55;--r:#d64545}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0f2233;--card:#19344c;--ink:#eef7ff;--b:#2b8fe0}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.6 Sarabun,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+nav{display:flex;gap:6px;overflow-x:auto;padding:10px}
+main{max-width:760px;margin:auto;padding:10px}
+button,select,input{font:inherit;min-height:48px;border-radius:14px;border:2px solid var(--b);padding:6px 14px;background:var(--card);color:var(--ink);max-width:100%}
+button{cursor:pointer;font-weight:700;box-shadow:0 4px 0 #0003;white-space:nowrap}
+button:active{transform:translateY(3px);box-shadow:none}
+button.on{background:var(--b);color:#fff}
+.opt button{white-space:normal}
+input{width:9em}
+.card{background:var(--card);border-radius:24px;padding:18px;margin:12px 0;box-shadow:0 8px 20px #0002}
+.opt{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+.pic{font-size:72px;text-align:center}
+h1,h2,h3{line-height:1.3;margin:.3em 0}
+.ok{color:var(--g);font-weight:700}.no{color:var(--r);font-weight:700}
+svg{width:100%;height:auto;display:block}
+svg text{font:700 14px Sarabun,sans-serif;fill:#17324d}
+progress{width:100%;height:18px;accent-color:var(--a)}
+summary{min-height:48px;cursor:pointer;font-weight:700}
+</style></head><body>
+<nav id="nav"></nav><main id="m"></main>
+<script>
+const $=s=>document.querySelector(s),m=$('#m');
+const card=h=>{const d=document.createElement('div');d.className='card';d.innerHTML=h;m.append(d);return d};
+const btn=(el,t,f)=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>f(b);el.append(b);return b};
+const fmt=n=>n.toLocaleString('en-US',{maximumFractionDigits:8});
+const F={'มม.':1,'ซม.':10,'ม.':1000,'กม.':1e6},U=Object.keys(F);
+const sel=(id,v)=>`<select id="${id}">${U.map(u=>`<option${u==v?' selected':''}>${u}</option>`).join('')}</select>`;
+let ac;
+function beep(ok){try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=ok?880:220;g.gain.value=.08;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.2)}catch(e){}}
+
+/* ข้อคำถาม: [ภาพ,คำถาม,ตัวเลือก|null,เฉลย,คำอธิบาย] */
+function run(el,qs,exam,hint){
+ let i=0,score=0,log=[];
+ function show(){
+  const q=qs[i];
+  el.innerHTML=`<p>ข้อ ${i+1}/${qs.length}${exam?'':' ⭐ '+score}</p><div class="pic">${q[0]}</div><h3>${q[1]}</h3>${hint?'<p>💡 '+hint+'</p>':''}<div class="opt"></div><div></div>`;
+  const o=el.querySelector('.opt');
+  if(q[2]){const c=q[2][0]=='>'?q[2]:[...q[2]].sort(()=>Math.random()-.5);c.forEach(t=>btn(o,t,()=>check(t)))}
+  else{o.innerHTML='<input inputmode="decimal" aria-label="คำตอบ" placeholder="พิมพ์ตัวเลข">';const n=o.firstChild;btn(o,'ส่งคำตอบ',()=>n.value.trim()&&check(n.value.trim()))}
+ }
+ function check(a){
+  const q=qs[i],ok=q[2]?a==q[3]:Number(a.replace(/,/g,''))==q[3];
+  score+=ok;log.push([q,a,ok]);
+  if(exam)return next();
+  beep(ok);
+  el.querySelectorAll('.opt *').forEach(x=>x.disabled=true);
+  const f=el.lastElementChild;
+  f.innerHTML=`<p class="${ok?'ok':'no'}">${ok?'✅ ถูกต้อง เก่งมาก!':'❌ ยังไม่ถูก คำตอบคือ '+q[3]}</p><p>${q[4]}</p>`;
+  btn(f,i<qs.length-1?'ข้อต่อไป':'ดูผลคะแนน',next);
+ }
+ function next(){
+  if(++i<qs.length)return show();
+  const p=score/qs.length;
+  el.innerHTML=`<div class="pic">${p>=.8?'🏆':p>=.5?'🌟':'💪'}</div><h2>ได้ ${score}/${qs.length} คะแนน</h2><p>ถูก ${score} ข้อ ผิด ${qs.length-score} ข้อ</p><p>${p>=.8?'ยอดเยี่ยม นักสำรวจตัวจริง!':p>=.5?'ดีมาก ฝึกอีกนิดจะเก่งขึ้น':'ไม่เป็นไร ลองใหม่ได้เสมอนะ'}</p>`+(exam?log.map(([q,a,ok],n)=>`<p class="${ok?'ok':'no'}">${n+1}. ${q[1]}<br>${ok?'✅':'❌'} หนูตอบ: <span></span> | เฉลย: ${q[3]}</p><p>${q[4]}</p>`).join(''):'');
+  el.querySelectorAll('span').forEach((s,n)=>s.textContent=log[n][1]);
+  btn(el,'ทำใหม่',()=>run(el,qs,exam,hint));
+ }
+ show();
+}
+
+const MM='มม.',CM='ซม.',M='ม.',KM='กม.',UU=U,SG=['>','<','='];
+const unitQ=[
+['🧽','ความยาวของยางลบ ควรใช้หน่วยใด',UU,CM,'ยางลบเป็นของเล็ก วัดเป็นเซนติเมตร'],
+['🌳','ความสูงของต้นไม้ใหญ่ ควรใช้หน่วยใด',UU,M,'ต้นไม้ใหญ่สูงหลายเมตร'],
+['🗺️','ระยะทางระหว่างจังหวัด ควรใช้หน่วยใด',UU,KM,'ระยะทางไกลใช้กิโลเมตร'],
+['🪙','ความหนาของเหรียญ ควรใช้หน่วยใด',UU,MM,'เหรียญบางมาก ใช้มิลลิเมตร'],
+['🚪','ความสูงของประตู ควรใช้หน่วยใด',UU,M,'ประตูสูงประมาณ 2 เมตร']];
+const cmpQ=[
+['📏','50 ซม. ___ 500 มม.',SG,'=','50 ซม. = 50 × 10 = 500 มม.'],
+['🚪','2 ม. ___ 150 ซม.',SG,'>','2 ม. = 200 ซม. ซึ่งมากกว่า 150 ซม.'],
+['🛣️','3 กม. ___ 3,000 ม.',SG,'=','3 กม. = 3,000 ม.'],
+['🪢','1,200 มม. ___ 120 ซม.',SG,'=','120 ซม. = 1,200 มม.'],
+['🎀','90 ซม. ___ 1 ม.',SG,'<','1 ม. = 100 ซม. ซึ่งมากกว่า 90 ซม.']];
+const OP=['บวก (+)','ลบ (−)','คูณ (×)','หาร (÷)'];
+const missionQ=[
+['🛣️','สร้างถนน 350 ม. แล้วต่ออีก 200 ม. หาความยาวรวมด้วยวิธีใด',OP,OP[0],'350 + 200 = 550 ม.'],
+['✂️','เชือก 30 ม. ตัดใช้ 12 ม. หาที่เหลือด้วยวิธีใด',OP,OP[1],'30 − 12 = 18 ม.'],
+['🧵','ซื้อผ้า 6 ผืน ผืนละ 3 ม. หาความยาวรวมด้วยวิธีใด',OP,OP[2],'3 × 6 = 18 ม.'],
+['🎀','ริบบิ้น 40 ซม. แบ่ง 5 ส่วนเท่า ๆ กัน ใช้วิธีใด',OP,OP[3],'40 ÷ 5 = 8 ซม.']];
+const conv=[
+[[3,CM,MM],[2,M,CM],[4,KM,M]],
+[[60,MM,CM],[700,CM,M],[5000,M,KM]],
+[[250,CM,M],[1500,M,KM],[35,MM,CM]]].map(l=>l.map(([v,a,b])=>['🔁',`${fmt(v)} ${a} = กี่ ${b}`,null,v*F[a]/F[b],F[a]>F[b]?`หน่วยใหญ่เป็นเล็ก ให้คูณ: ${fmt(v)} × ${fmt(F[a]/F[b])}`:`หน่วยเล็กเป็นใหญ่ ให้หาร: ${fmt(v)} ÷ ${fmt(F[b]/F[a])}`]));
+const T=['ไม้บรรทัด','สายวัด','ไม้เมตร','เครื่องวัดระยะทาง'];
+const exam=[...unitQ.slice(2),
+['📐','1 เมตร เท่ากับกี่เซนติเมตร',['10','100','1000','10000'],'100','100 ซม. = 1 ม.'],
+['🧽','วัดความยาวยางลบ ควรใช้อะไร',T,T[0],'ไม้บรรทัดเหมาะกับของเล็ก'],
+['👕','วัดรอบเอว ควรใช้อะไร',T,T[1],'สายวัดโค้งรอบตัวได้'],
+['✏️','ดินสอแท่งใหม่ยาวประมาณเท่าไร',['18 มม.','18 ซม.','18 ม.','18 กม.'],'18 ซม.','ยาวใกล้เคียงหนึ่งฝ่ามือกว่า ๆ'],
+['🔁','8 ซม. = กี่ มม.',null,80,'8 × 10 = 80'],
+['🔁','500 ซม. = กี่ ม.',null,5,'500 ÷ 100 = 5'],
+['🔁','2 กม. = กี่ ม.',null,2000,'2 × 1,000 = 2,000'],
+['🔁','70 มม. = กี่ ซม.',null,7,'70 ÷ 10 = 7'],
+['⚖️','4 ม. ___ 400 ซม.',SG,'=','4 ม. = 400 ซม.'],
+['⚖️','25 มม. ___ 3 ซม.',SG,'<','3 ซม. = 30 มม.'],
+['⚖️','2 กม. ___ 1,500 ม.',SG,'>','2 กม. = 2,000 ม.'],
+['➕','35 ซม. + 47 ซม. = กี่ ซม.',null,82,'35 + 47 = 82 ซม.'],
+['➖','9 ม. − 4 ม. = กี่ ม.',null,5,'9 − 4 = 5 ม.'],
+['➗','36 ซม. แบ่ง 4 ส่วนเท่ากัน ส่วนละเท่าไร',['8 ซม.','9 ซม.','32 ซม.','40 ซม.'],'9 ซม.','36 ÷ 4 = 9 ซม.'],
+['🧵','ผ้า 4 ม. ใช้ไป 150 ซม. เหลือกี่ ซม.',null,250,'400 − 150 = 250 ซม.'],
+['🎀','ริบบิ้นม้วนละ 3 ม. มี 5 ม้วน ยาวรวมกี่ ม.',null,15,'3 × 5 = 15 ม.'],
+['🚶','ถนน 1 กม. เดินแล้ว 400 ม. เหลือกี่ ม.',null,600,'1,000 − 400 = 600 ม.']];
+
+const words=[
+['เชือกยาว 125 ซม. ต่อกับอีกเส้นยาว 75 ซม. ยาวรวมเท่าไร','125 ซม. และ 75 ซม.','125 + 75 = □','200 ซม. หรือ 2 ม.',0],
+['ถนนยาว 500 ม. เดินแล้ว 180 ม. เหลืออีกกี่เมตร','500 ม. และ 180 ม.','500 − 180 = □','320 ม.',1],
+['ริบบิ้นม้วนละ 4 ม. มี 5 ม้วน ยาวรวมเท่าไร','ม้วนละ 4 ม. จำนวน 5 ม้วน','4 × 5 = □','20 ม.',2],
+['เชือก 24 ม. แบ่ง 6 ส่วนเท่า ๆ กัน ส่วนละกี่เมตร','24 ม. แบ่ง 6 ส่วน','24 ÷ 6 = □','4 ม.',3],
+['แม่ซื้อผ้า 3 ม. ใช้ไป 125 ซม. เหลือกี่เซนติเมตร','3 ม. และ 125 ซม.','3 ม. = 300 ซม. แล้ว 300 − 125 = □','175 ซม.',1],
+['บ้านไปตลาด 1 กม. 200 ม. ตลาดไปโรงเรียน 900 ม. รวมกี่เมตร','1 กม. 200 ม. และ 900 ม.','1,200 + 900 = □','2,100 ม. หรือ 2 กม. 100 ม.',0]];
+
+const scene=`<svg viewBox="0 0 400 190" role="img" aria-label="นักสำรวจในเมืองจำลอง"><rect width="400" height="190" rx="20" fill="#aee2ff"/><circle cx="350" cy="35" r="22" fill="#ffd23f"/><rect y="140" width="400" height="50" fill="#7ccf6b"/><rect y="162" width="400" height="20" fill="#667"/><path d="M10 172H390" stroke="#fff" stroke-width="3" stroke-dasharray="18"/><text x="25" y="135" style="font-size:70px">🏠</text><text x="110" y="135" style="font-size:80px">🏫</text><text x="215" y="140" style="font-size:60px">🌳</text><text x="285" y="155" style="font-size:75px">🧒</text><text x="355" y="150" style="font-size:36px">📏</text></svg>`;
+
+const names=['หน้าแรก','หน่วยวัด','เครื่องมือและคาดคะเน','เปลี่ยนหน่วย','เปรียบเทียบ','การคำนวณ','โจทย์ปัญหา','ห้องทดลอง','เกมฝึกทักษะ','แบบทดสอบ'];
+let seen=new Set;try{seen=new Set(JSON.parse(localStorage.getItem('len')||'[]'))}catch(e){}
+
+const pages=[
+()=>{const d=card(`<h1>การวัดความยาว</h1><p>เมืองนักสำรวจ: ออกเดินทางไปกับนักสำรวจตัวน้อย</p>${scene}<p>ความก้าวหน้า: สำรวจแล้ว ${seen.size}/9 สถานที่</p><progress max="9" value="${seen.size}"></progress><div class="opt"></div>`).querySelector('.opt');[['เริ่มเรียนรู้',1],['เข้าสู่ห้องทดลอง',7],['ฝึกทักษะ',8],['แบบทดสอบ',9]].forEach(([t,i])=>btn(d,t,()=>go(i)))},
+()=>{card(`<h2>รู้จักหน่วยวัดความยาว</h2><p>🪙 <b>มิลลิเมตร (มม.)</b> ความหนาเหรียญ สมุด<br>✏️ <b>เซนติเมตร (ซม.)</b> ดินสอ ยางลบ หนังสือ<br>🚪 <b>เมตร (ม.)</b> ประตู โต๊ะ<br>🛣️ <b>กิโลเมตร (กม.)</b> ระยะจากบ้านไปโรงเรียน</p><h3>10 มม. = 1 ซม.<br>100 ซม. = 1 ม.<br>1,000 ม. = 1 กม.</h3><p>มม. &lt; ซม. &lt; ม. &lt; กม.</p>`);
+ const d=card(`<h3>ลองเลื่อน: ดินสอยาวแค่ไหน</h3><input type="range" id="r" min="10" max="100" value="50" style="width:100%" aria-label="ความยาว"><svg viewBox="0 0 420 90"></svg><h3 id="o"></h3>`);
+ const draw=()=>{const v=+$('#r').value;let s=`<rect x="10" y="10" width="${v*4}" height="18" rx="6" fill="#ff8c42"/><rect x="0" y="38" width="420" height="50" fill="#ffe08a"/>`;for(let i=0;i<=100;i++){const x=10+i*4,c=i%10==0;s+=`<path d="M${x} 38v${c?22:i%5?8:14}" stroke="#17324d"/>`+(c?`<text x="${x}" y="78" text-anchor="middle">${i/10}</text>`:'')}d.querySelector('svg').innerHTML=s;$('#o').textContent=`${v} มม. = ${Math.floor(v/10)} ซม. ${v%10} มม.`};$('#r').oninput=draw;draw();
+ run(card(''),unitQ)},
+()=>{card(`<h2>เครื่องมือวัด</h2><p>📏 <b>ไม้บรรทัด</b> ของเล็ก วางขีด 0 ตรงปลายของ<br>🎗️ <b>สายวัด</b> ของยาวหรือโค้ง ดึงให้แนบ ไม่บิด<br>📐 <b>ไม้เมตร</b> ความยาวหรือความสูง วางให้ตรง เริ่มที่ 0<br>🛞 <b>เครื่องวัดระยะทาง</b> ทางไกล ตั้งเป็น 0 แล้วเคลื่อนไปตามทาง</p>`);lab();
+ const e=card(`<h3>นักคาดคะเนตัวน้อย</h3><p>ค่าเฉลยเป็น<b>ค่าตัวอย่าง</b> ของจริงแต่ละชิ้นอาจยาวไม่เท่ากัน</p><div></div>`).lastChild;
+ const it=[['✏️','ดินสอ',15,CM],['🧽','ยางลบ',4,CM],['📘','หนังสือ',26,CM],['🪑','โต๊ะ',120,CM],['🚪','ประตู',2,M],['🌳','ต้นไม้',5,M]];let i=0;
+ const show=()=>{const [p,n,v,u]=it[i];e.innerHTML=`<div class="pic">${p}</div><p>${n}ยาว (หรือสูง) กี่ ${u}</p><div class="opt"><input type="number" min="0" aria-label="ค่าคาดคะเน"></div><p></p>`;const o=e.querySelector('.opt'),r=e.lastChild;btn(o,'ดูเฉลย',()=>{const x=o.firstChild.value;if(x===''||x<0){r.textContent='พิมพ์ค่าที่คาดคะเนก่อนนะ';return}const d=Math.abs(x-v);r.textContent=`หนูคาด ${x} ${u} ค่าตัวอย่าง ${v} ${u} `+(d?`ต่างกัน ${fmt(d)} ${u}`:'ตรงพอดี!')});btn(o,'ชิ้นต่อไป',()=>{i=(i+1)%it.length;show()})};show()},
+()=>{card(`<h2>การเปลี่ยนหน่วย</h2><p><b>หน่วยใหญ่ → หน่วยเล็ก ใช้คูณ</b><br>5 ซม. = 5 × 10 = 50 มม.<br>3 ม. = 3 × 100 = 300 ซม.<br>2 กม. = 2 × 1,000 = 2,000 ม.</p><p><b>หน่วยเล็ก → หน่วยใหญ่ ใช้หาร</b><br>500 ซม. = 500 ÷ 100 = 5 ม.<br>4,000 ม. = 4,000 ÷ 1,000 = 4 กม.</p>`);converter()},
+()=>{card('<h2>เปรียบเทียบความยาว</h2><p>เปลี่ยนเป็นหน่วยเดียวกันก่อน แล้วเลือก &gt; &lt; หรือ =</p>');run(card(''),cmpQ,false,'1 ซม. = 10 มม., 1 ม. = 100 ซม., 1 กม. = 1,000 ม.')},
+()=>{card('<h2>การคำนวณความยาว</h2><p>เรียนทีละเรื่อง แล้วลองคำนวณเองด้านล่าง</p>');
+ const bar=l=>{let x=0;return `<svg viewBox="0 0 400 40">`+l.map(([w,t,c])=>{const r=`<rect x="${x+2}" width="${w-4}" height="40" rx="8" fill="${c||'#ffb627'}"/><text x="${x+w/2}" y="26" text-anchor="middle">${t}</text>`;x+=w;return r}).join('')+'</svg>'};
+ [['➕ บวก = นำมาต่อกัน','เชือก 15 ซม. ต่อกับเชือก 20 ซม.',[[170,'15 ซม.'],[230,'20 ซม.','#7fd0ff']],'15 + 20 = 35 ซม.'],
+ ['➖ ลบ = ตัดออก','เชือก 50 ซม. ตัดออก 20 ซม.',[[240,'เหลือ ?'],[160,'ตัด 20 ซม.','#ccc']],'50 − 20 = 30 ซม.'],
+ ['✖️ คูณ = ยาวเท่ากันหลายเส้น','เชือกเส้นละ 5 ม. จำนวน 3 เส้น',[[133,'5 ม.'],[133,'5 ม.'],[134,'5 ม.']],'5 × 3 = 15 ม.'],
+ ['➗ หาร = แบ่งเท่า ๆ กัน','เชือก 20 ม. แบ่งเป็น 4 ส่วน',[[100,'? ม.'],[100,'? ม.'],[100,'? ม.'],[100,'? ม.']],'20 ÷ 4 = 5 ม.']].forEach(([h,q,l,a])=>card(`<h3>${h}</h3><p>${q}</p>${bar(l)}<h2>${a}</h2>`));
+ card(`<details><summary>เรื่องยากขึ้น: ทดหน่วย (แตะเพื่อดู)</summary><p><b>1 ม. 70 ซม. + 2 ม. 50 ซม.</b><br>1) บวกเมตร: 1 + 2 = 3 ม.<br>2) บวกเซนติเมตร: 70 + 50 = 120 ซม.<br>3) 120 ซม. คือ 1 ม. 20 ซม.<br>ตอบ <b>4 ม. 20 ซม.</b></p></details><details><summary>เรื่องยากขึ้น: ยืมหน่วย (แตะเพื่อดู)</summary><p><b>5 ม. 10 ซม. − 2 ม. 30 ซม.</b><br>1) 10 ซม. ลบ 30 ซม. ไม่พอ ต้องยืม 1 ม.<br>2) ได้ 4 ม. 110 ซม.<br>3) 4 − 2 = 2 ม. และ 110 − 30 = 80 ซม.<br>ตอบ <b>2 ม. 80 ซม.</b></p></details>`);calc()},
+()=>{card('<h2>โจทย์ปัญหา 4 ขั้นตอน</h2><p>คิดเองก่อนว่าโจทย์ให้อะไรและใช้วิธีใด แล้วค่อยเปิดดู</p>');words.forEach(([q,g,s,a,o],i)=>card(`<h3>โจทย์ ${i+1}</h3><details><summary>ขั้นที่ 1 อ่าน: ${q}</summary><details><summary>ขั้นที่ 2 วิเคราะห์</summary><p>โจทย์ให้ ${g}</p><details><summary>ขั้นที่ 3 เลือกวิธี</summary><p>วิธี${OP[o]}: ${s}</p><details><summary>ขั้นที่ 4 ตอบ</summary><p class="ok">ตอบ ${a}</p></details></details></details></details>`))},
+()=>{card('<h2>ห้องทดลอง</h2>');lab();converter();calc()},
+()=>{const d=card('<h2>เกมฝึกทักษะ</h2><div class="opt"></div>').querySelector('.opt'),g=card('<p>เลือกเกมด้านบนได้เลย</p>');[['นักสำรวจเลือกหน่วย',unitQ],['แปลงหน่วย: ง่าย',conv[0]],['แปลงหน่วย: ปานกลาง',conv[1]],['แปลงหน่วย: ท้าทาย',conv[2]],['นักแก้โจทย์ปัญหา',missionQ]].forEach(([t,q])=>btn(d,t,()=>run(g,q)))},
+()=>{card('<h2>แบบทดสอบ 20 ข้อ</h2><p>ทำครบแล้วจะเห็นคะแนนและเฉลยทุกข้อ</p>');run(card(''),exam,true)}
+];
+
+function lab(){
+ const d=card(`<h3>ทดลองใช้เครื่องมือวัด</h3><p>1. เลือกสิ่งของ 2. เลือกเครื่องมือ</p><div class="opt"></div><div class="opt"></div><div></div>`),[a,b]=d.querySelectorAll('.opt'),r=d.lastChild;
+ const it=[['✏️ ดินสอ','15 ซม.',[0]],['🪑 โต๊ะ','120 ซม.',[1,2]],['🚪 ประตู','2 ม.',[2,1]],['🛣️ ถนนไปโรงเรียน','2 กม.',[3]]];let cur;
+ it.forEach(x=>btn(a,x[0],e=>{cur=x;[...a.children].forEach(c=>c.className=c==e?'on':'');r.innerHTML=''}));
+ T.forEach((t,i)=>btn(b,t,()=>{if(!cur){r.textContent='เลือกสิ่งของก่อนนะ';return}const ok=cur[2].includes(i);beep(ok);
+ r.innerHTML=ok?`<svg viewBox="0 0 400 120"><text x="200" y="45" text-anchor="middle" style="font-size:40px">${cur[0].split(' ')[0]}</text><path d="M20 60H380" stroke="#ff8c42" stroke-width="8"/><rect x="20" y="75" width="360" height="30" fill="#ffe08a"/>${Array.from({length:21},(_,n)=>`<path d="M${20+n*18} 75v${n%5?8:15}" stroke="#17324d"/>`).join('')}<text x="22" y="102">0</text><text x="378" y="102" text-anchor="end">${cur[1]}</text></svg><p class="ok">ใช้${t}เหมาะสม ความยาวตัวอย่าง ${cur[1]}</p>`:`<p class="no">${t}ยังไม่เหมาะ ลองใช้${T[cur[2][0]]}แทนนะ</p>`}));
+}
+function converter(){
+ const d=card(`<h3>เครื่องแปลงหน่วยมหัศจรรย์</h3><div class="opt"><input id="v" type="number" min="0" value="250" aria-label="จำนวน">${sel('a',CM)}<span>เป็น</span>${sel('b',M)}</div><div></div><h3 aria-live="polite"></h3>`),r=d.querySelector('h3[aria-live]');
+ const q=s=>d.querySelector(s);
+ btn(d.querySelector('.opt+div'),'แปลงหน่วย',()=>{const s=q('#v').value,v=+s,a=q('#a').value,b=q('#b').value;if(s===''||v<0){r.textContent='กรอกจำนวนตั้งแต่ 0 ขึ้นไปนะ';return}const x=F[a],y=F[b];r.textContent=x==y?`หน่วยเดียวกัน: ${fmt(v)} ${b}`:x>y?`${fmt(v)} × ${fmt(x/y)} = ${fmt(v*(x/y))} ${b}`:`${fmt(v)} ÷ ${fmt(y/x)} = ${fmt(v/(y/x))} ${b}`});
+}
+function calc(){
+ const row=(t,h)=>`<p><b>${t}</b></p><div class="opt">${h}</div>`;
+ const d=card(`<h3>ห้องทดลองคำนวณความยาว</h3>${row('1. ความยาวแรก',`<input type="number" value="2" aria-label="ความยาวแรก">${sel('u1',M)}`)}${row('2. เลือกวิธี',`<select id="op" aria-label="วิธี">${OP.map((o,i)=>`<option value="${i}">${o}</option>`).join('')}</select>`)}${row('<span></span>',`<input type="number" value="50" aria-label="จำนวนที่สอง">${sel('u2',CM)}`)}${row('4. หนูคิดว่าได้เท่าไร (<span></span>)','<input type="number" aria-label="คำตอบของหนู" placeholder="คำตอบ">')}<div></div>`);
+ const [n1,n2,me]=d.querySelectorAll('input'),[u1,op,u2]=d.querySelectorAll('select'),[l3,l4]=d.querySelectorAll('span'),r=d.lastChild;
+ const upd=()=>{const o=+op.value;u2.hidden=o>1;l3.textContent='3. '+['ความยาวที่สอง','ความยาวที่ตัดออก','จำนวนเส้น','จำนวนส่วนที่แบ่ง'][o];l4.textContent=o<2&&F[u2.value]<F[u1.value]?u2.value:u1.value;r.innerHTML=''};
+ op.onchange=()=>{[n1.value,n2.value]=[[2,50],[2,50],[5,3],[20,4]][op.value];me.value='';upd()};
+ u1.onchange=u2.onchange=upd;upd();
+ const go2=btn(d,'ดูคำตอบและวิธีคิด',()=>{
+  const o=+op.value,x=+n1.value,y=+n2.value;
+  if(![n1.value,n2.value].every(s=>s!==''&&Number.isInteger(+s)&&+s>=0)){r.textContent='กรอกจำนวนนับหรือ 0 ให้ครบทั้งสองช่องนะ';return}
+  let u=u1.value,a=x,b=y,h='';
+  if(o<2){u=F[u1.value]<F[u2.value]?u1.value:u2.value;a=x*F[u1.value]/F[u];b=y*F[u2.value]/F[u];[[x,u1.value,a],[y,u2.value,b]].forEach(([v,w,z])=>{if(w!=u)h+=`<p>เปลี่ยนหน่วย: ${fmt(v)} ${w} = ${fmt(z)} ${u}</p>`})}
+  if(o==1&&a<b){r.innerHTML=h+'<p class="no">ตัวตั้งต้องไม่น้อยกว่าตัวลบ</p>';return}
+  if(o==3&&!b){r.textContent='แบ่งเป็น 0 ส่วนไม่ได้';return}
+  const z=[a+b,a-b,a*b,Math.floor(a/b)][o],rem=o==3?a%b:0;
+  h+=`<h3>${fmt(a)} ${o<2?u:u1.value} ${'+−×÷'[o]} ${fmt(b)}${o<2?' '+u:''} = ${fmt(z)} ${u}${rem?' เหลือเศษ '+rem+' '+u:''}</h3>`;
+  const k=o==2?b:o==3?b:2;
+  if(o>1&&k>0&&k<=12)h+=`<svg viewBox="0 0 ${k*40} 24">${Array.from({length:k},(_,i)=>`<rect x="${i*40+1}" width="38" height="24" rx="6" fill="#ffb627"/>`).join('')}</svg>`;
+  if(o<2){const max=Math.max(a,b,z,1);h+=`<svg viewBox="0 0 400 70">${[a,b,z].map((v,i)=>`<rect y="${i*24}" width="${v/max*400}" height="18" rx="5" fill="${['#1b7fd1','#ff8c42','#5cc46a'][i]}"/>`).join('')}</svg>`}
+  if(me.value!==''){const ok=+me.value==z;beep(ok);h+=`<p class="${ok?'ok':'no'}">${ok?'คำตอบของหนูถูกต้อง':'ลองตรวจอีกครั้ง คำตอบคือ '+fmt(z)+' '+u}</p>`}
+  r.innerHTML=h});
+ d.insertBefore(go2,r);
+}
+function go(i){
+ if(i){seen.add(i);try{localStorage.setItem('len',JSON.stringify([...seen]))}catch(e){}}
+ m.innerHTML='';pages[i]();
+ [...$('#nav').children].forEach((b,n)=>b.className=n==i?'on':'');
+ scrollTo(0,0);
+}
+names.forEach((n,i)=>btn($('#nav'),n,()=>go(i)));go(0);
+</script></body></html>
